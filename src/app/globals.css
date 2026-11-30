@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* ดีไซน์ A · สมุดใบเสร็จ — สีตามระบบ (สว่าง/มืด) */
+:root {
+  --background: #ece6d8;
+  --foreground: #2b2720;
+  --card: #fffdf7;
+  --muted: #f3eee2;
+  --muted-foreground: #6b6355;
+  --border: #cfc6b2;
+  --rule: #b8ad95;
+  --primary: #2b2720;
+  --primary-foreground: #fffdf7;
+  --income: #2f6b3a;
+  --expense: #9a3d1c;
+  --bar-1: #9a3d1c;
+  --bar-2: #b9653f;
+  --bar-3: #cf9a73;
+  --source: #2f5d8a;
+  --source-border: #9db5cc;
+  --danger: #a12a1a;
+  --shadow: 0 1px 0 #d8cfbb, 0 6px 18px rgba(60, 45, 20, 0.08);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1d1a15;
+    --foreground: #f1ebdd;
+    --card: #2a261f;
+    --muted: #353027;
+    --muted-foreground: #b3a991;
+    --border: #4a4336;
+    --rule: #5e5545;
+    --primary: #f1ebdd;
+    --primary-foreground: #2a261f;
+    --income: #7fc48c;
+    --expense: #f08a62;
+    --bar-1: #f08a62;
+    --bar-2: #d9875f;
+    --bar-3: #c9a27f;
+    --source: #9cc3ec;
+    --source-border: #4f6f90;
+    --danger: #ff8a7a;
+    --shadow: 0 1px 0 #3a342a, 0 6px 18px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-source: var(--source);
+  --color-source-border: var(--source-border);
+  --color-danger: var(--danger);
+  --font-sans: "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --shadow-receipt: var(--shadow);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

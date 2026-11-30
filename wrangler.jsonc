@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "to-know-money",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // OpenNext ต้องอ้างถึง Worker ตัวเอง ชื่อต้องตรงกับ "name" ด้านบน
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "to-know-money"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "to-know-money",
+      // ใส่ database_id ที่ได้จาก `npx wrangler d1 create to-know-money` (ดู README)
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "observability": { "enabled": true }
+}
