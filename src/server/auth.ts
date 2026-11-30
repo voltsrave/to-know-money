@@ -26,6 +26,9 @@ async function createAuth() {
   const env = await getEnv();
   const db = await getDb();
   const baseURL = env.BETTER_AUTH_URL;
+  if (!baseURL || !env.BETTER_AUTH_SECRET) {
+    throw new Error("ยังไม่ได้ตั้งค่า BETTER_AUTH_URL และ BETTER_AUTH_SECRET ใน Cloudflare (ดู README ขั้นที่ 3)");
+  }
   return betterAuth({
     appName: "To Know Money",
     baseURL,
@@ -59,8 +62,10 @@ export type Auth = Awaited<ReturnType<typeof createAuth>>;
 export const getAuth = cache(createAuth);
 
 export const getSession = cache(async () => {
+  // อ่าน headers ก่อน เพื่อให้ทุกหน้าที่ต้องล็อกอินเป็นหน้า dynamic ไม่ถูก prerender ตอน build
+  const h = await headers();
   const auth = await getAuth();
-  return auth.api.getSession({ headers: await headers() });
+  return auth.api.getSession({ headers: h });
 });
 
 /** ใช้ในหน้าและ server action ที่ต้องเป็นเจ้าของ */
