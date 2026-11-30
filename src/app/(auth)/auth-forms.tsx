@@ -39,7 +39,7 @@ export function LoginForm() {
       rememberMe: true,
     });
     setBusy(false);
-    if (res.error) setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+    if (res.error) setError(res.error.status === 403 ? res.error.message || "บัญชีนี้ถูกปิดแล้ว" : "อีเมลหรือรหัสผ่านไม่ถูกต้อง");
     else router.replace("/");
   }
 
@@ -65,7 +65,8 @@ export function LoginForm() {
   );
 }
 
-export function SetupForm() {
+/** สมัครสมาชิก: ไม่มี inviteToken = ผู้ดูแลคนแรก ; มี = สมัครด้วยลิงก์เชิญ */
+export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,11 +77,14 @@ export function SetupForm() {
     if (password !== String(form.get("confirm"))) return setError("รหัสผ่านสองช่องไม่ตรงกัน");
     setBusy(true);
     setError("");
-    const res = await authClient.signUp.email({
-      name: String(form.get("name")) || "เจ้าของ",
-      email: String(form.get("email")),
-      password,
-    });
+    const res = await authClient.signUp.email(
+      {
+        name: String(form.get("name")).trim() || String(form.get("email")).split("@")[0],
+        email: String(form.get("email")),
+        password,
+      },
+      inviteToken ? { headers: { "x-invite-token": inviteToken } } : undefined,
+    );
     setBusy(false);
     if (res.error) setError(res.error.message || "สมัครไม่สำเร็จ");
     else setStep("passkey");
@@ -123,7 +127,7 @@ export function SetupForm() {
       <Label htmlFor="confirm">ยืนยันรหัสผ่าน</Label>
       <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={10} required />
       <Button type="submit" size="lg" className="mt-2" disabled={busy}>
-        <UserPlus className="size-5" aria-hidden /> สร้างบัญชีเจ้าของ
+        <UserPlus className="size-5" aria-hidden /> {inviteToken ? "สมัครสมาชิก" : "สร้างบัญชีผู้ดูแล"}
       </Button>
       <ErrorText>{error}</ErrorText>
     </form>

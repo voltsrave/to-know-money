@@ -1,4 +1,4 @@
-import { requireOwner } from "@/server/auth";
+import { requireMember } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { listTrash } from "@/server/services";
 import { formatThaiShort } from "@/core/dates";
@@ -6,8 +6,8 @@ import { formatBahtFixed } from "@/core/money";
 import { RestoreButton } from "./restore-button";
 
 export default async function TrashPage() {
-  await requireOwner();
-  const items = await listTrash(await getDb());
+  const { bookId } = await requireMember();
+  const items = await listTrash(await getDb(), bookId);
   return (
     <>
       <h1 className="text-xl font-bold">ถังขยะ</h1>

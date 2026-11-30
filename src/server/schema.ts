@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /* ───────────── ตารางของ better-auth ───────────── */
 
@@ -13,6 +13,10 @@ export const user = sqliteTable("user", {
   image: text("image"),
   createdAt: ts("created_at").notNull(),
   updatedAt: ts("updated_at").notNull(),
+  /** ผู้ดูแล (admin) หรือ สมาชิก (member) — ดู ADR 0004 */
+  role: text("role", { enum: ["admin", "member"] }).notNull().default("member"),
+  /** ปิดบัญชีเมื่อ (ms) — ลบถาวรหลัง 30 วัน */
+  deactivatedAt: integer("deactivated_at"),
 });
 
 export const session = sqliteTable("session", {
@@ -75,22 +79,45 @@ export const passkey = sqliteTable(
   (t) => [index("passkey_user_idx").on(t.userId), index("passkey_cred_idx").on(t.credentialID)],
 );
 
-/* ───────────── ตารางของแอป (ใช้คนเดียว จึงไม่มี userId — ดู ADR 0001) ───────────── */
+/* ───────────── ตารางของแอป — ข้อมูลทุกอย่างผูกกับสมุด (ADR 0004) ───────────── */
 
-export const categories = sqliteTable("categories", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  direction: text("direction", { enum: ["income", "expense"] }).notNull(),
-  name: text("name").notNull(),
-  hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
-  /** หมวด "อื่น ๆ" ของทิศทางนั้น — ซ่อนไม่ได้ */
-  isOther: integer("is_other", { mode: "boolean" }).notNull().default(false),
-  sortOrder: integer("sort_order").notNull().default(0),
-});
+export const books = sqliteTable(
+  "books",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: integer("created_at").notNull().default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [index("books_owner_idx").on(t.ownerId)],
+);
+
+export const categories = sqliteTable(
+  "categories",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    bookId: integer("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    direction: text("direction", { enum: ["income", "expense"] }).notNull(),
+    name: text("name").notNull(),
+    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+    /** หมวด "อื่น ๆ" ของทิศทางนั้น — ซ่อนไม่ได้ */
+    isOther: integer("is_other", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("categories_book_idx").on(t.bookId)],
+);
 
 export const entries = sqliteTable(
   "entries",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
+    bookId: integer("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
     direction: text("direction", { enum: ["income", "expense"] }).notNull(),
     /** สตางค์ เป็นค่าบวกเสมอ */
     amount: integer("amount").notNull(),
@@ -105,22 +132,55 @@ export const entries = sqliteTable(
     /** ถังขยะ: มีค่า = ถูกลบ (เวลาเป็นมิลลิวินาที) */
     deletedAt: integer("deleted_at"),
   },
-  (t) => [index("entries_date_idx").on(t.entryDate), index("entries_deleted_idx").on(t.deletedAt)],
+  (t) => [
+    index("entries_date_idx").on(t.entryDate),
+    index("entries_deleted_idx").on(t.deletedAt),
+    index("entries_book_date_idx").on(t.bookId, t.entryDate),
+  ],
 );
 
-/** คำจำหมวด: คำในรายละเอียด → หมวด */
-export const categoryHints = sqliteTable("category_hints", {
-  keyword: text("keyword").primaryKey(),
-  categoryId: integer("category_id")
+/** คำจำหมวด: คำในรายละเอียด → หมวด (แยกต่อสมุด) */
+export const categoryHints = sqliteTable(
+  "category_hints",
+  {
+    bookId: integer("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    keyword: text("keyword").notNull(),
+    categoryId: integer("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    learned: integer("learned", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.bookId, t.keyword] })],
+);
+
+export const settings = sqliteTable(
+  "settings",
+  {
+    bookId: integer("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.bookId, t.key] })],
+);
+
+/** ลิงก์เชิญ: ใช้ได้ครั้งเดียว อายุ 7 วัน เก็บแค่ hash ของโทเค็น */
+export const invites = sqliteTable("invites", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdBy: text("created_by")
     .notNull()
-    .references(() => categories.id),
-  learned: integer("learned", { mode: "boolean" }).notNull().default(false),
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: integer("created_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  usedAt: integer("used_at"),
+  usedBy: text("used_by").references(() => user.id, { onDelete: "set null" }),
 });
 
-export const settings = sqliteTable("settings", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
-});
-
+export type Book = typeof books.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type Entry = typeof entries.$inferSelect;
+export type Member = typeof user.$inferSelect;
