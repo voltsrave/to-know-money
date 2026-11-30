@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
-import { requireOwner } from "@/server/auth";
+import { requireMember } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { getSummary, listCategories, listEntries } from "@/server/services";
 import { addDays, formatThaiShort, isIsoDate, todayInBangkok } from "@/core/dates";
@@ -12,15 +12,15 @@ import { DashedRule, Receipt } from "@/components/ui/card";
 import { CategoryBars, TotalsTiles, changeLabel } from "@/components/summary-parts";
 
 export default async function TodayPage({ searchParams }: PageProps<"/">) {
-  await requireOwner();
+  const { bookId } = await requireMember();
   const sp = await searchParams;
   const today = todayInBangkok();
   const d = typeof sp.d === "string" && isIsoDate(sp.d) && sp.d <= today ? sp.d : today;
   const db = await getDb();
   const [dayEntries, categories, summary] = await Promise.all([
-    listEntries(db, { from: d, to: d }),
-    listCategories(db, { includeHidden: true }),
-    getSummary(db, { date: today }),
+    listEntries(db, bookId, { from: d, to: d }),
+    listCategories(db, bookId, { includeHidden: true }),
+    getSummary(db, bookId, { date: today }),
   ]);
   const spent = dayEntries.filter((e) => e.direction === "expense").reduce((s, e) => s + e.amount, 0);
   const received = dayEntries.filter((e) => e.direction === "income").reduce((s, e) => s + e.amount, 0);

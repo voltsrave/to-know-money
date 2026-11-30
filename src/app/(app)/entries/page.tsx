@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { requireOwner } from "@/server/auth";
+import { requireMember } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { listCategories, listEntries } from "@/server/services";
 import { formatThaiShort, isIsoDate } from "@/core/dates";
@@ -13,7 +13,7 @@ import type { Direction } from "@/core/quick-entry";
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
 export default async function EntriesPage({ searchParams }: PageProps<"/entries">) {
-  await requireOwner();
+  const { bookId } = await requireMember();
   const sp = await searchParams;
   const q = str(sp.q);
   const from = isIsoDate(str(sp.from)) ? str(sp.from) : "";
@@ -22,8 +22,8 @@ export default async function EntriesPage({ searchParams }: PageProps<"/entries"
   const direction = (["income", "expense"].includes(str(sp.dir)) ? str(sp.dir) : undefined) as Direction | undefined;
   const db = await getDb();
   const [rows, categories] = await Promise.all([
-    listEntries(db, { q, from: from || undefined, to: to || undefined, categoryId, direction, limit: 300 }),
-    listCategories(db, { includeHidden: true }),
+    listEntries(db, bookId, { q, from: from || undefined, to: to || undefined, categoryId, direction, limit: 300 }),
+    listCategories(db, bookId, { includeHidden: true }),
   ]);
 
   const groups = new Map<string, typeof rows>();

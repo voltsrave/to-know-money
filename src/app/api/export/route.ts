@@ -1,14 +1,15 @@
-import { getSession } from "@/server/auth";
+import { currentViewer } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { exportCsv } from "@/server/services";
 import { isIsoDate } from "@/core/dates";
 
 export async function GET(req: Request) {
-  if (!(await getSession())) return new Response("Unauthorized", { status: 401 });
+  const viewer = await currentViewer();
+  if (!viewer) return new Response("Unauthorized", { status: 401 });
   const url = new URL(req.url);
   const from = url.searchParams.get("from") ?? "";
   const to = url.searchParams.get("to") ?? "";
-  const csv = await exportCsv(await getDb(), {
+  const csv = await exportCsv(await getDb(), viewer.bookId, {
     from: isIsoDate(from) ? from : undefined,
     to: isIsoDate(to) ? to : undefined,
   });

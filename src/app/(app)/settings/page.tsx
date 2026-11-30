@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ChevronRight, Trash2 } from "lucide-react";
-import { requireOwner } from "@/server/auth";
+import { requireMember } from "@/server/auth";
+import { listMembers, listPendingInvites } from "@/server/members";
 import { getDb } from "@/server/db";
 import { getPeriodStartDay, listCategories } from "@/server/services";
 import { signOutAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CategoryManager, PasskeyManager, PeriodStartDay } from "./settings-client";
+import { MemberManager } from "./members-client";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -18,9 +20,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default async function SettingsPage() {
-  const session = await requireOwner();
+  const viewer = await requireMember();
   const db = await getDb();
-  const [categories, startDay] = await Promise.all([listCategories(db, { includeHidden: true }), getPeriodStartDay(db)]);
+  const [categories, startDay, members, invites] = await Promise.all([
+    listCategories(db, viewer.bookId, { includeHidden: true }),
+    getPeriodStartDay(db, viewer.bookId),
+    viewer.isAdmin ? listMembers(db, viewer.memberId) : null,
+    viewer.isAdmin ? listPendingInvites(db, viewer.memberId) : null,
+  ]);
 
   return (
     <>
@@ -53,9 +60,15 @@ export default async function SettingsPage() {
         </form>
       </Section>
 
+      {members && invites && (
+        <Section title="สมาชิก">
+          <MemberManager me={viewer.memberId} members={members} invites={invites} />
+        </Section>
+      )}
+
       <Section title="บัญชี">
         <p className="text-sm text-muted-foreground">
-          เจ้าของ: {session.user.name} · {session.user.email}
+          {viewer.isAdmin ? "ผู้ดูแล" : "สมาชิก"}: {viewer.name} · {viewer.email}
         </p>
         <PasskeyManager />
         <Link href="/trash" className="flex h-11 items-center gap-2 rounded-xl border border-border px-3 text-[15px]">

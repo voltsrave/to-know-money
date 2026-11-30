@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { requireOwner } from "@/server/auth";
+import { requireMember } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { getPeriodStartDay, getSummary } from "@/server/services";
 import { isIsoDate, todayInBangkok } from "@/core/dates";
@@ -9,12 +9,12 @@ import { formatBaht } from "@/core/money";
 import { CategoryBars, TotalsTiles, changeLabel } from "@/components/summary-parts";
 
 export default async function SummaryPage({ searchParams }: PageProps<"/summary">) {
-  await requireOwner();
+  const { bookId } = await requireMember();
   const sp = await searchParams;
   const today = todayInBangkok();
   const d = typeof sp.d === "string" && isIsoDate(sp.d) ? sp.d : today;
   const db = await getDb();
-  const [summary, startDay] = await Promise.all([getSummary(db, { date: d }), getPeriodStartDay(db)]);
+  const [summary, startDay] = await Promise.all([getSummary(db, bookId, { date: d }), getPeriodStartDay(db, bookId)]);
   const next = nextPeriod(summary.period, startDay);
   const isCurrent = summary.period.start <= today && today <= summary.period.end;
   const expense = summary.byCategory.filter((c) => c.direction === "expense");
@@ -68,10 +68,16 @@ export default async function SummaryPage({ searchParams }: PageProps<"/summary"
       </section>
 
       <div className="flex gap-2">
-        <Link href={`/entries?${q}`} className="flex h-11 flex-1 items-center justify-center rounded-xl border border-border bg-card text-sm font-semibold">
+        <Link
+          href={`/entries?${q}`}
+          className="flex h-11 flex-1 items-center justify-center rounded-xl border border-border bg-card text-sm font-semibold"
+        >
           ดูรายการในรอบนี้
         </Link>
-        <a href={`/api/export?${q}`} className="flex h-11 flex-1 items-center justify-center rounded-xl border border-border bg-card text-sm font-semibold">
+        <a
+          href={`/api/export?${q}`}
+          className="flex h-11 flex-1 items-center justify-center rounded-xl border border-border bg-card text-sm font-semibold"
+        >
           ดาวน์โหลด CSV
         </a>
       </div>

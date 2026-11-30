@@ -12,6 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Domain glossary: `CONTEXT.md`. Decisions: `docs/adr/`. Use those terms in code and UI copy.
 - All reads/writes go through `src/server/services.ts` (shared by web, future LINE bot and MCP — ADR 0002). Pure logic lives in `src/core/` and has unit tests.
-- Single owner, no per-user columns (ADR 0001). Money is integer satang; dates are `YYYY-MM-DD` in Asia/Bangkok.
+- Multi-member, one Book (สมุด) each (ADR 0004). Every service function takes `bookId` and must filter by it; pages/actions get it only from `requireMember()` / `currentViewer()`, never from user input. Add an isolation case to `src/server/members.test.ts` for any new query. Member/invite logic: `src/server/members.ts`.
+- Money is integer satang; dates are `YYYY-MM-DD` in Asia/Bangkok.
 - Schema change: edit `src/server/schema.ts`, then `npm run db:generate`.
 - Before committing: `npm test && npm run typecheck && npm run lint`.
